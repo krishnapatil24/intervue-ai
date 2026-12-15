@@ -1,5 +1,8 @@
 
-import type { InterviewSession } from "./session.types";
+import type {
+  InterviewSession,
+  TranscriptEntry,
+} from "./session.types";
 
 // Temporary in-memory storage for development.
 // Replace this repository with MongoDB later.
@@ -25,4 +28,25 @@ export function findSession(
   sessionId: string
 ): InterviewSession | undefined {
   return sessionStore.get(sessionId);
+}
+
+export function replaceTranscript(
+  sessionId: string,
+  transcript: TranscriptEntry[]
+): InterviewSession | undefined {
+  const session = sessionStore.get(sessionId);
+
+  if (!session) {
+    return undefined;
+  }
+
+  const updatedSession: InterviewSession = {
+    ...session,
+    transcript,
+    updatedAt: new Date(),
+  };
+
+  sessionStore.set(sessionId, updatedSession);
+
+  return updatedSession;
 }

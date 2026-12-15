@@ -18,11 +18,18 @@ export async function POST(request: NextRequest) {
       return errorResponse("Invalid session request", 400);
     }
 
-    const { interviewId, action } = validation.data;
+    const { interviewId, action, configuration } = validation.data;
 
     if (action !== "start") {
       return errorResponse(
         "Only session creation is supported",
+        400
+      );
+    }
+
+    if (!configuration) {
+      return errorResponse(
+        "Interview configuration is required",
         400
       );
     }
@@ -32,7 +39,8 @@ export async function POST(request: NextRequest) {
 
     const session = createInterviewSession(
       interviewId,
-      userId
+      userId,
+      configuration
     );
 
     saveSession(session);

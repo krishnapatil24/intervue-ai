@@ -12,12 +12,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 type InterviewType = "technical" | "hr";
 type Difficulty = "beginner" | "intermediate" | "advanced";
 type Duration = 15 | 30;
 
 export default function InterviewSetupPage() {
+  const router = useRouter();
+
   const [interviewType, setInterviewType] =
     useState<InterviewType>("technical");
 
@@ -26,7 +29,8 @@ export default function InterviewSetupPage() {
 
   const [duration, setDuration] = useState<Duration>(15);
 
-  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const interviewTypes = [
     {
@@ -51,8 +55,77 @@ export default function InterviewSetupPage() {
 
   const durations: Duration[] = [15, 30];
 
-  function handleSubmit() {
-    setSubmitted(true);
+  async function handleSubmit() {
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const configuration = {
+        type: interviewType,
+        difficulty,
+        duration,
+        experienceLevel: "fresher" as const,
+      };
+
+      // Step 1: Validate interview configuration.
+      const interviewResponse = await fetch("/api/interviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(configuration),
+      });
+
+      const interviewResult = await interviewResponse.json();
+
+      if (!interviewResponse.ok || !interviewResult.success) {
+        throw new Error(
+          interviewResult.message || "Failed to validate configuration."
+        );
+      }
+
+      // Step 2: Create a session with the validated configuration.
+      const interviewId = crypto.randomUUID();
+
+      const sessionResponse = await fetch("/api/sessions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          interviewId,
+          action: "start",
+          configuration: interviewResult.data,
+        }),
+      });
+
+      const sessionResult = await sessionResponse.json();
+
+      if (!sessionResponse.ok || !sessionResult.success) {
+        throw new Error(
+          sessionResult.message || "Failed to create interview session."
+        );
+      }
+
+      // Step 3: Save the session ID for the voice interview page.
+      sessionStorage.setItem(
+        "currentInterviewSessionId",
+        sessionResult.data._id
+      );
+
+      // Step 4: Navigate to the voice interview.
+      router.push("/dashboard/interview");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -94,10 +167,8 @@ export default function InterviewSetupPage() {
                 <button
                   key={type.id}
                   type="button"
-                  onClick={() => {
-                    setInterviewType(type.id);
-                    setSubmitted(false);
-                  }}
+                  disabled={loading}
+                  onClick={() => setInterviewType(type.id)}
                   className={`rounded-2xl border p-6 text-left transition ${
                     selected
                       ? "border-violet-500 bg-violet-500/10"
@@ -140,10 +211,8 @@ export default function InterviewSetupPage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setDifficulty(item.id);
-                    setSubmitted(false);
-                  }}
+                  disabled={loading}
+                  onClick={() => setDifficulty(item.id)}
                   className={`rounded-xl border px-4 py-4 text-sm font-medium transition ${
                     selected
                       ? "border-violet-500 bg-violet-500/10 text-violet-300"
@@ -169,10 +238,8 @@ export default function InterviewSetupPage() {
                 <button
                   key={minutes}
                   type="button"
-                  onClick={() => {
-                    setDuration(minutes);
-                    setSubmitted(false);
-                  }}
+                  disabled={loading}
+                  onClick={() => setDuration(minutes)}
                   className={`flex items-center justify-center gap-3 rounded-xl border p-5 transition ${
                     selected
                       ? "border-violet-500 bg-violet-500/10 text-violet-300"
@@ -212,9 +279,7 @@ export default function InterviewSetupPage() {
           <div className="mt-5 grid grid-cols-2 gap-5 text-sm sm:grid-cols-4">
             <div>
               <p className="text-slate-500">Type</p>
-              <p className="mt-2 font-medium capitalize">
-                {interviewType}
-              </p>
+              <p className="mt-2 font-medium capitalize">{interviewType}</p>
             </div>
 
             <div>
@@ -239,16 +304,16 @@ export default function InterviewSetupPage() {
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-4 font-semibold transition hover:bg-violet-500"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-4 font-semibold transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save configuration
-            <ArrowRight size={18} />
+            {loading ? "Creating session..." : "Save configuration"}
+            {!loading && <ArrowRight size={18} />}
           </button>
 
-          {submitted && (
-            <p className="mt-4 text-center text-sm text-emerald-400">
-              Configuration selected successfully. Backend connection is
-              coming in a later step.
+          {error && (
+            <p className="mt-4 text-center text-sm text-red-400">
+              {error}
             </p>
           )}
         </div>

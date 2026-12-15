@@ -1,0 +1,133 @@
+[
+  {
+    "_id": "50863e73-4823-469e-a336-e6d5f5e164b5",
+    "sessionId": "8522fb35-969a-435a-9a5e-5ecfe6b372ff",
+    "interviewId": "6f2a1d1a-93d6-4ffc-bd96-eea405a1e879",
+    "overallScore": 0,
+    "evaluation": {
+      "scores": {
+        "technicalAccuracy": 0,
+        "conceptualUnderstanding": 0,
+        "problemSolving": 0,
+        "communication": 0
+      },
+      "questionEvaluations": [],
+      "strengths": [],
+      "weaknesses": [
+        "The transcript contains only introductory remarks and no technical questions or candidate answers."
+      ],
+      "improvementSuggestions": [
+        "Conduct a full technical interview to generate sufficient transcript data for evaluation."
+      ],
+      "overallAssessment": "The provided transcript is insufficient for evaluation as it only contains the initial greeting and setup phase of the call, with no technical questions asked or answered.",
+      "insufficientData": true
+    },
+    "status": "completed",
+    "createdAt": "2026-12-15T10:51:24.394Z",
+    "updatedAt": "2026-12-15T10:51:24.394Z"
+  },
+  {
+    "_id": "07360d28-4292-44da-ab0c-8fef210f1897",
+    "sessionId": "0375f21a-4385-4b5d-8593-6127adc53229",
+    "interviewId": "4da86354-a4c5-43db-bd2b-69e6f7c9ab93",
+    "overallScore": 10.8,
+    "evaluation": {
+      "scores": {
+        "technicalAccuracy": 10,
+        "conceptualUnderstanding": 10,
+        "problemSolving": 10,
+        "communication": 15
+      },
+      "questionEvaluations": [
+        {
+          "question": "Can you explain what Node.js is and why it is commonly used for backend development?",
+          "candidateAnswer": "Because it's easy to use.",
+          "score": 10,
+          "feedback": "The answer is extremely brief and lacks any technical depth or core definition of Node.js.",
+          "improvementSuggestion": "Explain that Node.js is a runtime environment built on Chrome's V8 JavaScript engine and mention its asynchronous, non-blocking nature."
+        },
+        {
+          "question": "Could you elaborate a little more? For example, what makes Node.js different from other backend technologies? What are some specific features or characteristics?",
+          "candidateAnswer": "Because we can use it is an inbuilt library. Made by Quells developer. Which is open source, and it is easy to use. We have, don't have to write big code.",
+          "score": 10,
+          "feedback": "The response is fragmented, unclear, and contains inaccurate terminology ('Quells developer'). It fails to explain architectural differences such as the event loop or single-threaded model.",
+          "improvementSuggestion": "Focus on clear technical concepts like the event-driven architecture, non-blocking I/O, and the ability to use JavaScript on the server side."
+        }
+      ],
+      "strengths": [
+        "Mentioned familiarity with Node.js, Express.js, and JavaScript."
+      ],
+      "weaknesses": [
+        "Extremely fragmented and brief communication.",
+        "Lack of technical depth and core understanding of backend concepts.",
+        "Unable to articulate the definition and key features of Node.js."
+      ],
+      "improvementSuggestions": [
+        "Practice articulating technical concepts in complete sentences.",
+        "Study the fundamental architecture of Node.js, including the event loop and non-blocking I/O.",
+        "Prepare structured answers for common interview questions regarding your core technology stack."
+      ],
+      "overallAssessment": "The candidate's performance was significantly below expectations. The transcript reveals very brief, fragmented responses with a lack of fundamental technical knowledge regarding Node.js and backend development. Communication was also disjointed, making it difficult to assess true capability beyond naming a few technologies.",
+      "insufficientData": false
+    },
+    "status": "completed",
+    "createdAt": "2026-12-15T11:23:12.694Z",
+    "updatedAt": "2026-12-15T11:23:12.694Z"
+  },
+  {
+    "_id": "c9ba87ef-d189-4109-a4c1-58867f67ffee",
+    "sessionId": "8b6036a3-6067-4d32-a712-449d3d79d83e",
+    "interviewId": "a0628418-af59-4bfc-ac1e-715d5d953d32",
+    "overallScore": 54,
+    "evaluation": {
+      "scores": {
+        "technicalAccuracy": 60,
+        "conceptualUnderstanding": 55,
+        "problemSolving": 50,
+        "communication": 45
+      },
+      "questionEvaluations": [
+        {
+          "question": "What is an array, and what is the time complexity of accessing an element in an array by its index?",
+          "candidateAnswer": "Array is a continuous least in which we can add elements. And to access any element, we need BigOf and time complexity.",
+          "score": 60,
+          "feedback": "The candidate correctly identified that an array uses contiguous memory ('continuous'), but struggled slightly with terminology ('least' instead of list/block). They stated that accessing an element takes O(n) time, which is incorrect; direct index access in an array is O(1) constant time. (Note: The AI interviewer incorrectly confirmed O(1) after the candidate said Big-O of n, but based strictly on candidate output, the candidate stated Big-O of n).",
+          "improvementSuggestion": "Clarify that arrays allow O(1) constant time access for elements by index due to contiguous memory allocation."
+        },
+        {
+          "question": "Can you explain the difference between an array and a linked list? What are the advantages and disadvantages of each?",
+          "candidateAnswer": "In the array, we store the element, but in the linked list, we will keep the address of the link list, address of the element.",
+          "score": 50,
+          "feedback": "The candidate attempted to explain the memory storage difference, noting that linked lists store addresses/pointers, whereas arrays store elements. However, the answer was incomplete and fragmented.",
+          "improvementSuggestion": "Structure the comparison clearly by contrasting contiguous memory allocation in arrays with non-contiguous node-based allocation in linked lists, and mention pros/cons like random access vs dynamic size."
+        },
+        {
+          "question": "What is a stacked data structure, and can you give me a real-world example of where a stack is used?",
+          "candidateAnswer": "Stacked data structure is a data structure in which we pile up the element. It is a first in last out data structure... [struggled to provide a clear real-world example].",
+          "score": 55,
+          "feedback": "The candidate correctly identified the LIFO (Last In, First Out) nature of a stack, though temporarily mixed up the phrasing slightly. They struggled to articulate a clear real-world example.",
+          "improvementSuggestion": "Use common real-world analogies such as a stack of plates or a browser history back-button mechanism to illustrate LIFO behavior."
+        }
+      ],
+      "strengths": [
+        "Familiarity with basic data structures like arrays, linked lists, and stacks.",
+        "Correctly recognized the LIFO principle for stacks."
+      ],
+      "weaknesses": [
+        "Incomplete and fragmented explanations for several concepts.",
+        "Incorrectly stated the time complexity for array index access as O(n).",
+        "Struggled to provide real-world examples or elaborate on advantages and disadvantages."
+      ],
+      "improvementSuggestions": [
+        "Practice articulating technical definitions clearly without trailing off or getting stuck.",
+        "Review time complexities associated with basic data structure operations (e.g., array indexing is O(1)).",
+        "Prepare standard real-world examples for fundamental data structures like stacks and queues."
+      ],
+      "overallAssessment": "The candidate demonstrated a basic familiarity with fundamental data structures such as arrays, linked lists, and stacks. However, their technical accuracy and depth of conceptual understanding were limited. They provided fragmented answers, misstated the time complexity of array element access, and struggled to explain advantages, disadvantages, or real-world use cases. Communication was hesitant and incomplete at times.",
+      "insufficientData": false
+    },
+    "status": "completed",
+    "createdAt": "2026-12-15T12:55:04.588Z",
+    "updatedAt": "2026-12-15T12:55:04.588Z"
+  }
+]

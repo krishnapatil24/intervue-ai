@@ -7,9 +7,18 @@ import {
 import type { InterviewSession } from "./session.types";
 
 const mockSession: InterviewSession = {
+  transcript: [],
   _id: "session123",
   interviewId: "interview123",
   userId: "user123",
+
+  configuration: {
+    type: "technical",
+    difficulty: "beginner",
+    duration: 15,
+    experienceLevel: "fresher",
+  },
+
   status: "scheduled",
   startedAt: null,
   completedAt: null,

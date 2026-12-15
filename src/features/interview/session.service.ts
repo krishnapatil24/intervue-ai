@@ -1,10 +1,14 @@
 
 import { randomUUID } from "node:crypto";
-import type { InterviewSession } from "./session.types";
+import type {
+  InterviewSession,
+  InterviewConfiguration,
+} from "./session.types";
 
 export function createInterviewSession(
   interviewId: string,
-  userId: string
+  userId: string,
+  configuration: InterviewConfiguration
 ): InterviewSession {
   const now = new Date();
 
@@ -12,7 +16,11 @@ export function createInterviewSession(
     _id: randomUUID(),
     interviewId,
     userId,
+    configuration,
     status: "scheduled",
+
+    transcript: [],
+
     startedAt: null,
     completedAt: null,
     cancelledAt: null,

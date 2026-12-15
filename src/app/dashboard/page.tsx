@@ -1,4 +1,7 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   AudioLines,
   BrainCircuit,
@@ -11,11 +14,14 @@ import {
   Target,
 } from "lucide-react";
 
-const stats = [
-  { label: "Total Interviews", value: "0", icon: Mic },
-  { label: "Average Score", value: "--", icon: Target },
-  { label: "Practice Hours", value: "0h", icon: Clock },
-];
+type HistoryItem = {
+  _id: string;
+  overallScore: number;
+  status: string;
+  evaluation: {
+    insufficientData: boolean;
+  };
+};
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, href: "/dashboard" },
@@ -26,6 +32,64 @@ const navigation = [
 ];
 
 export default function DashboardPage() {
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchHistory() {
+      try {
+        const response = await fetch("/api/history");
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error("Failed to fetch history");
+        }
+
+        setHistory(result.data);
+      } catch (error) {
+        console.error("[Dashboard] History fetch failed:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchHistory();
+  }, []);
+
+  const validEvaluations = history.filter(
+    (item) =>
+      item.status === "completed" &&
+      !item.evaluation.insufficientData
+  );
+
+  const averageScore =
+    validEvaluations.length > 0
+      ? (
+          validEvaluations.reduce(
+            (total, item) => total + item.overallScore,
+            0
+          ) / validEvaluations.length
+        ).toFixed(1)
+      : "--";
+
+  const stats = [
+    {
+      label: "Total Interviews",
+      value: loading ? "..." : String(history.length),
+      icon: Mic,
+    },
+    {
+      label: "Average Score",
+      value: loading ? "..." : averageScore,
+      icon: Target,
+    },
+    {
+      label: "Practice Hours",
+      value: "--",
+      icon: Clock,
+    },
+  ];
+
   return (
     <main className="min-h-screen bg-[#080B16] text-white">
       <div className="flex min-h-screen">
@@ -35,6 +99,7 @@ export default function DashboardPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600">
               <AudioLines size={21} />
             </div>
+
             <span className="text-xl font-bold">
               Intervue<span className="text-violet-400">AI</span>
             </span>
@@ -80,7 +145,9 @@ export default function DashboardPage() {
         <section className="min-w-0 flex-1 p-6 sm:p-10">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm text-slate-400">Workspace / Overview</p>
+              <p className="text-sm text-slate-400">
+                Workspace / Overview
+              </p>
               <h1 className="mt-2 text-3xl font-bold">
                 Dashboard
               </h1>
@@ -116,6 +183,7 @@ export default function DashboardPage() {
                     </p>
                     <Icon className="text-violet-400" size={21} />
                   </div>
+
                   <p className="mt-5 text-3xl font-bold">
                     {stat.value}
                   </p>
@@ -131,9 +199,11 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium text-violet-300">
                   READY TO PRACTICE?
                 </p>
+
                 <h2 className="mt-3 text-2xl font-bold">
                   Start your first interview
                 </h2>
+
                 <p className="mt-3 max-w-lg text-sm leading-6 text-slate-400">
                   Choose your interview type and experience a realistic
                   AI-powered interview session.
