@@ -1,226 +1,227 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AudioLines,
-  BrainCircuit,
-  ChartNoAxesCombined,
-  Clock,
-  History,
-  LayoutDashboard,
-  Mic,
-  Settings,
-  Target,
-} from "lucide-react";
+import Link from "next/link";
+import { Search, FileText, Mic } from "lucide-react";
 
-type HistoryItem = {
-  _id: string;
-  overallScore: number;
-  status: string;
-  evaluation: {
-    insufficientData: boolean;
-  };
-};
+import DashboardSidebar from "../../components/layout/dashboard-sidebar";
+import type {
+  DashboardHistoryItem,
+  HistoryApiResponse,
+} from "../../features/dashboard/dashboard.types";
+import type { SessionStatus } from "../../features/interview/session.types";
 
-const navigation = [
-  { label: "Overview", icon: LayoutDashboard, href: "/dashboard" },
-  { label: "Interviews", icon: Mic, href: "/dashboard/interviews" },
-  { label: "History", icon: History, href: "/dashboard/history" },
-  { label: "Reports", icon: ChartNoAxesCombined, href: "/dashboard/reports" },
-  { label: "Settings", icon: Settings, href: "/dashboard/settings" },
-];
+type HistoryFilter = "all" | SessionStatus;
 
-export default function DashboardPage() {
-  const [history, setHistory] = useState<HistoryItem[]>([]);
+function formatDate(value: string) {
+  return new Date(value).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export default function HistoryPage() {
+  const [history, setHistory] = useState<DashboardHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<HistoryFilter>("all");
 
   useEffect(() => {
-    async function fetchHistory() {
+    async function loadHistory() {
       try {
-        const response = await fetch("/api/history");
-        const result = await response.json();
+        const response = await fetch("/api/history", {
+          cache: "no-store",
+        });
+
+        const result: HistoryApiResponse = await response.json();
 
         if (!response.ok || !result.success) {
-          throw new Error("Failed to fetch history");
+          throw new Error(result.message || "Failed to load interview history.");
         }
 
         setHistory(result.data);
-      } catch (error) {
-        console.error("[Dashboard] History fetch failed:", error);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Something went wrong."
+        );
       } finally {
         setLoading(false);
       }
     }
 
-    fetchHistory();
+    loadHistory();
   }, []);
 
-  const validEvaluations = history.filter(
-    (item) =>
-      item.status === "completed" &&
-      !item.evaluation.insufficientData
-  );
+  const filteredHistory = history.filter((item) => {
+    const matchesFilter = filter === "all" || item.status === filter;
 
-  const averageScore =
-    validEvaluations.length > 0
-      ? (
-          validEvaluations.reduce(
-            (total, item) => total + item.overallScore,
-            0
-          ) / validEvaluations.length
-        ).toFixed(1)
-      : "--";
+    const searchableText = [
+      item.configuration.type,
+      item.configuration.difficulty,
+      item.status,
+      item.interviewId,
+    ]
+      .join(" ")
+      .toLowerCase();
 
-  const stats = [
-    {
-      label: "Total Interviews",
-      value: loading ? "..." : String(history.length),
-      icon: Mic,
-    },
-    {
-      label: "Average Score",
-      value: loading ? "..." : averageScore,
-      icon: Target,
-    },
-    {
-      label: "Practice Hours",
-      value: "--",
-      icon: Clock,
-    },
-  ];
+    const matchesSearch = searchableText.includes(search.toLowerCase());
+
+    return matchesFilter && matchesSearch;
+  });
 
   return (
-    <main className="min-h-screen bg-[#080B16] text-white">
-      <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-[#0B1020] p-6 md:block">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600">
-              <AudioLines size={21} />
-            </div>
+    <div className="min-h-screen bg-[#080B16] text-white md:flex">
+      <DashboardSidebar />
 
-            <span className="text-xl font-bold">
-              Intervue<span className="text-violet-400">AI</span>
+      <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">
+        <header>
+          <p className="text-sm text-slate-400">Workspace / History</p>
+          <h1 className="mt-2 text-3xl font-bold">Interview History</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Review your previous interviews and evaluation reports.
+          </p>
+        </header>
+
+        <section className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+            />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by interview type or difficulty..."
+              className="w-full rounded-xl border border-white/10 bg-[#111729] py-3 pl-11 pr-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-violet-500"
+            />
+          </div>
+
+          <select
+            value={filter}
+            onChange={(event) =>
+              setFilter(event.target.value as HistoryFilter)
+            }
+            className="rounded-xl border border-white/10 bg-[#111729] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+          >
+            <option value="all">All statuses</option>
+            <option value="completed">Completed</option>
+            <option value="in_progress">In progress</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </section>
+
+        <div className="mt-5 flex items-center justify-between text-sm text-slate-400">
+          <span>{filteredHistory.length} interview(s) found</span>
+        </div>
+
+        {loading ? (
+          <p className="mt-8 text-slate-400">Loading interview history...</p>
+        ) : error ? (
+          <div className="mt-8 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-red-300">
+            {error}
+          </div>
+        ) : filteredHistory.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-white/10 bg-[#111729] p-10 text-center">
+            <Mic className="mx-auto text-violet-400" size={34} />
+            <h2 className="mt-4 text-xl font-semibold">
+              {history.length === 0
+                ? "No interviews yet"
+                : "No matching interviews"}
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              {history.length === 0
+                ? "Complete your first interview to see it here."
+                : "Try changing your search or filter."}
+            </p>
+
+            {history.length === 0 && (
+              <Link
+                href="/dashboard/interviews"
+                className="mt-5 inline-flex rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold hover:bg-violet-500"
+              >
+                Start Interview
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {filteredHistory.map((item) => (
+              <HistoryCard key={item.sessionId} item={item} />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function HistoryCard({ item }: { item: DashboardHistoryItem }) {
+  const statusStyle =
+    item.status === "completed"
+      ? "bg-emerald-500/10 text-emerald-300"
+      : item.status === "in_progress"
+        ? "bg-blue-500/10 text-blue-300"
+        : item.status === "cancelled"
+          ? "bg-red-500/10 text-red-300"
+          : "bg-amber-500/10 text-amber-300";
+
+  return (
+    <article className="rounded-2xl border border-white/10 bg-[#111729] p-5">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold capitalize">
+              {item.configuration.type} Interview
+            </h2>
+
+            <span
+              className={`rounded-full px-3 py-1 text-xs capitalize ${statusStyle}`}
+            >
+              {item.status.replace("_", " ")}
             </span>
           </div>
 
-          <p className="mb-4 mt-12 text-xs font-semibold uppercase tracking-widest text-slate-500">
-            Workspace
+          <p className="mt-2 text-sm capitalize text-slate-400">
+            {item.configuration.difficulty} ·{" "}
+            {item.configuration.duration} minutes ·{" "}
+            {formatDate(item.createdAt)}
           </p>
 
-          <nav className="space-y-2">
-            {navigation.map((item, index) => {
-              const Icon = item.icon;
+          <p className="mt-2 text-xs text-slate-500">
+            {item.evaluation
+              ? "Evaluation available"
+              : "Evaluation not available"}
+          </p>
+        </div>
 
-              return (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                    index === 0
-                      ? "bg-violet-600/15 text-violet-300"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <Icon size={18} />
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-
-          <div className="mt-16 rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
-            <BrainCircuit className="text-violet-300" size={25} />
-            <h3 className="mt-3 text-sm font-semibold">
-              AI Interview Coach
-            </h3>
-            <p className="mt-2 text-xs leading-5 text-slate-400">
-              Practice regularly and improve your interview performance.
-            </p>
-          </div>
-        </aside>
-
-        {/* Main content */}
-        <section className="min-w-0 flex-1 p-6 sm:p-10">
-          <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex shrink-0 items-center gap-4">
+          {item.overallScore !== null && (
             <div>
-              <p className="text-sm text-slate-400">
-                Workspace / Overview
+              <p className="text-xs text-slate-400">Overall Score</p>
+              <p className="text-2xl font-bold text-violet-300">
+                {item.overallScore}/100
               </p>
-              <h1 className="mt-2 text-3xl font-bold">
-                Dashboard
-              </h1>
             </div>
+          )}
 
-            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300">
-              Welcome, Candidate
-            </div>
-          </header>
-
-          <div className="mt-10">
-            <h2 className="text-xl font-semibold">
-              Welcome to Intervue AI!
-            </h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Your journey towards interview confidence starts here.
-            </p>
-          </div>
-
-          {/* Statistics */}
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-
-              return (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-white/10 bg-[#111729] p-6"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-slate-400">
-                      {stat.label}
-                    </p>
-                    <Icon className="text-violet-400" size={21} />
-                  </div>
-
-                  <p className="mt-5 text-3xl font-bold">
-                    {stat.value}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Start interview */}
-          <div className="mt-8 rounded-2xl border border-violet-400/20 bg-gradient-to-r from-violet-600/15 to-blue-600/10 p-7 sm:p-9">
-            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-sm font-medium text-violet-300">
-                  READY TO PRACTICE?
-                </p>
-
-                <h2 className="mt-3 text-2xl font-bold">
-                  Start your first interview
-                </h2>
-
-                <p className="mt-3 max-w-lg text-sm leading-6 text-slate-400">
-                  Choose your interview type and experience a realistic
-                  AI-powered interview session.
-                </p>
-              </div>
-
-              <a
-                href="/dashboard/interviews"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3 font-semibold transition hover:bg-violet-500"
-              >
-                <Mic size={18} />
-                Start interview
-              </a>
-            </div>
-          </div>
-        </section>
+          {item.evaluation ? (
+            <Link
+              href={`/evaluations/${item.sessionId}`}
+              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium hover:bg-violet-500"
+            >
+              <FileText size={16} />
+              Report
+            </Link>
+          ) : (
+            <span className="text-xs text-slate-500">No report</span>
+          )}
+        </div>
       </div>
-    </main>
+    </article>
   );
 }

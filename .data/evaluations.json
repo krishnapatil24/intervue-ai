@@ -129,5 +129,53 @@
     "status": "completed",
     "createdAt": "2026-12-15T12:55:04.588Z",
     "updatedAt": "2026-12-15T12:55:04.588Z"
+  },
+  {
+    "_id": "76e27c6f-fff9-4ff8-afd0-2cfc82dbb8f8",
+    "sessionId": "e50d1a75-02c4-4ac2-b27f-09b2ebe05aad",
+    "interviewId": "c6ee748a-b318-40a0-94ea-07ff9119de1b",
+    "overallScore": 38.5,
+    "evaluation": {
+      "scores": {
+        "technicalAccuracy": 40,
+        "conceptualUnderstanding": 40,
+        "problemSolving": 40,
+        "communication": 30
+      },
+      "questionEvaluations": [
+        {
+          "question": "What is the difference between an array and a linked list?",
+          "candidateAnswer": "An array is a contiguous structure where the numbers/memory are stored. In a linked list, the address to the certain element, character, or the thing is stored, not the element itself.",
+          "score": 60,
+          "feedback": "The candidate correctly identified that arrays use contiguous memory. However, the explanation for linked lists was somewhat confused, stating that the address is stored instead of the element itself (rather than storing elements along with pointers/references to the next node).",
+          "improvementSuggestion": "Clarify that a linked list consists of nodes where each node contains data and a reference (or pointer) to the next node in the sequence."
+        },
+        {
+          "question": "What is the time complexity of accessing an element at a specific index in an array versus a linked list?",
+          "candidateAnswer": "The candidate struggled to articulate the Big-O notation clearly, mentioning 'bigger' and incomplete expressions like 'bigger than 1', failing to state O(1) for arrays and O(n) for linked lists before the interview was cut off.",
+          "score": 20,
+          "feedback": "The candidate failed to provide the correct time complexities (O(1) for array index access and O(n) for linked list traversal) and had great difficulty expressing Big-O notation clearly.",
+          "improvementSuggestion": "Study standard asymptotic notations (Big-O) and be prepared to clearly state that arrays allow direct random access in O(1) time, whereas linked lists require sequential traversal taking O(n) time."
+        }
+      ],
+      "strengths": [
+        "Recognized that arrays utilize contiguous memory allocation."
+      ],
+      "weaknesses": [
+        "Struggled to articulate time complexities using Big-O notation.",
+        "Incomplete and fragmented communication style.",
+        "Imprecise conceptual explanation of how linked lists store data and pointers."
+      ],
+      "improvementSuggestions": [
+        "Practice speaking clearly and formulating complete sentences rather than disjointed fragments.",
+        "Review core data structures and their corresponding time complexities for common operations like access, search, insertion, and deletion.",
+        "Deepen understanding of Big-O notation."
+      ],
+      "overallAssessment": "The candidate showed basic awareness of memory layout for arrays but struggled significantly with core computer science concepts such as time complexity and Big-O notation. The communication was fragmented and incomplete, making it difficult to fully assess depth of knowledge. Overall performance was below expectations.",
+      "insufficientData": false
+    },
+    "status": "completed",
+    "createdAt": "2026-12-15T15:05:46.290Z",
+    "updatedAt": "2026-12-15T15:05:46.290Z"
   }
 ]

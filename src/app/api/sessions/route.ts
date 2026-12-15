@@ -1,5 +1,5 @@
-
 import { NextRequest } from "next/server";
+
 import {
   successResponse,
   errorResponse,
@@ -8,9 +8,16 @@ import {
 import { sessionSchema } from "../../../features/interview/session.schema";
 import { createInterviewSession } from "../../../features/interview/session.service";
 import { saveSession } from "../../../features/interview/session.repository";
+import { getCurrentUser } from "../../../features/auth/auth.service";
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
     const body = await request.json();
     const validation = sessionSchema.safeParse(body);
 
@@ -21,36 +28,28 @@ export async function POST(request: NextRequest) {
     const { interviewId, action, configuration } = validation.data;
 
     if (action !== "start") {
-      return errorResponse(
-        "Only session creation is supported",
-        400
-      );
+      return errorResponse("Only session creation is supported", 400);
     }
 
     if (!configuration) {
-      return errorResponse(
-        "Interview configuration is required",
-        400
-      );
+      return errorResponse("Interview configuration is required", 400);
     }
-
-    // Temporary user ID until authentication is implemented.
-    const userId = "development-user";
 
     const session = createInterviewSession(
       interviewId,
-      userId,
+      user._id,
       configuration
     );
 
-    saveSession(session);
+    await saveSession(session);
 
     return successResponse(
       session,
       "Interview session created successfully",
       { status: 201 }
     );
-  } catch {
-    return errorResponse("Invalid request body", 400);
+  } catch (error) {
+    console.error("[Create Session API]", error);
+    return errorResponse("Unable to create interview session", 500);
   }
 }

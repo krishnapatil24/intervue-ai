@@ -1,52 +1,74 @@
+import "server-only";
+
+import clientPromise from "../../lib/mongodb";
 
 import type {
   InterviewSession,
   TranscriptEntry,
 } from "./session.types";
 
-// Temporary in-memory storage for development.
-// Replace this repository with MongoDB later.
+async function getSessionsCollection() {
+  const client = await clientPromise;
 
-const globalForSessions = globalThis as typeof globalThis & {
-  sessionStore?: Map<string, InterviewSession>;
-};
+  return client
+    .db("intervue_ai")
+    .collection<InterviewSession>("interview_sessions");
+}
 
-const sessionStore =
-  globalForSessions.sessionStore ??
-  new Map<string, InterviewSession>();
-
-globalForSessions.sessionStore = sessionStore;
-
-export function saveSession(
+export async function saveSession(
   session: InterviewSession
-): InterviewSession {
-  sessionStore.set(session._id, session);
+): Promise<InterviewSession> {
+  const collection = await getSessionsCollection();
+
+  await collection.replaceOne(
+    { _id: session._id },
+    session,
+    { upsert: true }
+  );
+
   return session;
 }
 
-export function findSession(
+export async function findSession(
   sessionId: string
-): InterviewSession | undefined {
-  return sessionStore.get(sessionId);
+): Promise<InterviewSession | null> {
+  const collection = await getSessionsCollection();
+
+  return collection.findOne({ _id: sessionId });
 }
 
-export function replaceTranscript(
+export async function findAllSessions(): Promise<InterviewSession[]> {
+  const collection = await getSessionsCollection();
+
+  return collection.find({}).sort({ createdAt: -1 }).toArray();
+}
+
+export async function findAllSessionsByUserId(
+  userId: string
+): Promise<InterviewSession[]> {
+  const collection = await getSessionsCollection();
+
+  return collection
+    .find({ userId })
+    .sort({ createdAt: -1 })
+    .toArray();
+}
+
+export async function replaceTranscript(
   sessionId: string,
   transcript: TranscriptEntry[]
-): InterviewSession | undefined {
-  const session = sessionStore.get(sessionId);
+): Promise<InterviewSession | null> {
+  const collection = await getSessionsCollection();
 
-  if (!session) {
-    return undefined;
-  }
+  await collection.updateOne(
+    { _id: sessionId },
+    {
+      $set: {
+        transcript,
+        updatedAt: new Date(),
+      },
+    }
+  );
 
-  const updatedSession: InterviewSession = {
-    ...session,
-    transcript,
-    updatedAt: new Date(),
-  };
-
-  sessionStore.set(sessionId, updatedSession);
-
-  return updatedSession;
+  return collection.findOne({ _id: sessionId });
 }

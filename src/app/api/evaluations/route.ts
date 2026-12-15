@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 
@@ -9,9 +8,13 @@ import {
 
 import { findSession } from "../../../features/interview/session.repository";
 
-import { evaluateInterviewTranscript } from "../../../features/evaluation/evaluation.service";
+import {
+  findEvaluationBySessionId,
+  saveEvaluation,
+} from "../../../features/evaluation/evaluation.repository";
 
-import { saveEvaluation } from "../../../features/evaluation/evaluation.repository";
+import { evaluateInterviewTranscript } from "../../../features/evaluation/evaluation.service";
+import { getCurrentUser } from "../../../features/auth/auth.service";
 
 import type { InterviewEvaluation } from "../../../features/evaluation/evaluation.types";
 
@@ -21,7 +24,12 @@ const requestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    // 1. Validate request
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
     const body = await request.json();
     const validation = requestSchema.safeParse(body);
 
@@ -31,10 +39,9 @@ export async function POST(request: Request) {
 
     const { sessionId } = validation.data;
 
-    // 2. Find completed interview session
-    const session = findSession(sessionId);
+    const session = await findSession(sessionId);
 
-    if (!session) {
+    if (!session || session.userId !== user._id) {
       return errorResponse("Interview session not found.", 404);
     }
 
@@ -45,12 +52,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Generate evaluation
-    const result = await evaluateInterviewTranscript(
-      session.transcript
-    );
+    const existingEvaluation =
+      await findEvaluationBySessionId(sessionId);
 
-    // 4. Create evaluation record
+    if (existingEvaluation) {
+      return successResponse(
+        existingEvaluation,
+        "Evaluation already exists."
+      );
+    }
+
+    const result = await evaluateInterviewTranscript(session.transcript);
     const now = new Date();
 
     const evaluationRecord: InterviewEvaluation = {
@@ -64,22 +76,18 @@ export async function POST(request: Request) {
       updatedAt: now,
     };
 
-    // 5. Save evaluation to JSON file
-    saveEvaluation(evaluationRecord);
+    const savedEvaluation = await saveEvaluation(evaluationRecord);
 
-    // 6. Return saved evaluation
     return successResponse(
-      evaluationRecord,
+      savedEvaluation,
       "Interview evaluated and saved successfully."
     );
   } catch (error) {
-    console.error("Evaluation API error:", error);
+    console.error("[Evaluation API]", error);
 
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown evaluation error";
-
-    return errorResponse(message, 502);
+    return errorResponse(
+      error instanceof Error ? error.message : "Evaluation failed.",
+      502
+    );
   }
 }

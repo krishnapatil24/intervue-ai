@@ -1,5 +1,8 @@
-
 import { findEvaluationBySessionId } from "../../../../features/evaluation/evaluation.repository";
+import { findSession } from "../../../../features/interview/session.repository";
+
+import { getCurrentUser } from "../../../../features/auth/auth.service";
+
 import {
   successResponse,
   errorResponse,
@@ -16,14 +19,25 @@ export async function GET(
   context: RouteContext
 ) {
   try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
     const { sessionId } = await context.params;
 
     if (!sessionId) {
       return errorResponse("Session ID is required.", 400);
     }
 
-    const evaluation =
-      findEvaluationBySessionId(sessionId);
+    const session = await findSession(sessionId);
+
+    if (!session || session.userId !== user._id) {
+      return errorResponse("Evaluation not found.", 404);
+    }
+
+    const evaluation = await findEvaluationBySessionId(sessionId);
 
     if (!evaluation) {
       return errorResponse("Evaluation not found.", 404);

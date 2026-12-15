@@ -1,4 +1,3 @@
-
 import { NextRequest } from "next/server";
 
 import {
@@ -13,11 +12,19 @@ import {
   replaceTranscript,
 } from "../../../../../features/interview/session.repository";
 
+import { getCurrentUser } from "../../../../../features/auth/auth.service";
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return errorResponse("Authentication required", 401);
+    }
+
     const { sessionId } = await params;
     const body = await request.json();
 
@@ -28,10 +35,9 @@ export async function POST(
     }
 
     const { interviewId, transcript } = validation.data;
+    const session = await findSession(sessionId);
 
-    const session = findSession(sessionId);
-
-    if (!session) {
+    if (!session || session.userId !== user._id) {
       return errorResponse("Session not found", 404);
     }
 
@@ -46,10 +52,7 @@ export async function POST(
       );
     }
 
-    const updatedSession = replaceTranscript(
-      sessionId,
-      transcript
-    );
+    const updatedSession = await replaceTranscript(sessionId, transcript);
 
     if (!updatedSession) {
       return errorResponse("Unable to save transcript", 500);
@@ -60,11 +63,11 @@ export async function POST(
       "Transcript saved successfully"
     );
   } catch (error) {
+    console.error("[Transcript API]", error);
+
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Unable to save transcript",
-      400
+      error instanceof Error ? error.message : "Unable to save transcript",
+      500
     );
   }
 }

@@ -24,9 +24,7 @@ const requestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    // 1. Validate request
     const body = await request.json();
-
     const validation = requestSchema.safeParse(body);
 
     if (!validation.success) {
@@ -35,9 +33,8 @@ export async function POST(request: Request) {
 
     const { sessionId } = validation.data;
 
-    // 2. Check for existing evaluation
     const existingEvaluation =
-      findEvaluationBySessionId(sessionId);
+      await findEvaluationBySessionId(sessionId);
 
     if (existingEvaluation) {
       return successResponse(
@@ -46,14 +43,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Find interview session
-    const session = findSession(sessionId);
+    const session = await findSession(sessionId);
 
     if (!session) {
       return errorResponse("Interview session not found.", 404);
     }
 
-    // 4. Check session status
     if (session.status !== "completed") {
       return errorResponse(
         "Only completed interviews can be evaluated.",
@@ -61,12 +56,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Generate evaluation
     const result = await evaluateInterviewTranscript(
       session.transcript
     );
 
-    // 6. Create evaluation record
     const now = new Date();
 
     const evaluationRecord: InterviewEvaluation = {
@@ -80,12 +73,10 @@ export async function POST(request: Request) {
       updatedAt: now,
     };
 
-    // 7. Save evaluation
-    saveEvaluation(evaluationRecord);
+    const savedEvaluation = await saveEvaluation(evaluationRecord);
 
-    // 8. Return saved evaluation
     return successResponse(
-      evaluationRecord,
+      savedEvaluation,
       "Interview evaluated and saved successfully."
     );
   } catch (error) {

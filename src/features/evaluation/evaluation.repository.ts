@@ -1,113 +1,79 @@
 
 import "server-only";
 
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import path from "node:path";
-
+import clientPromise from "../../lib/mongodb";
 import type { InterviewEvaluation } from "./evaluation.types";
 
-const dataDirectory = path.join(process.cwd(), ".data");
-const dataFile = path.join(dataDirectory, "evaluations.json");
+async function getEvaluationsCollection() {
+  const client = await clientPromise;
 
-function readEvaluations(): InterviewEvaluation[] {
-  if (!existsSync(dataFile)) {
-    return [];
-  }
-
-  try {
-    const content = readFileSync(dataFile, "utf-8");
-
-    const evaluations = JSON.parse(content) as InterviewEvaluation[];
-
-    return evaluations.map((evaluation) => ({
-      ...evaluation,
-      createdAt: new Date(evaluation.createdAt),
-      updatedAt: new Date(evaluation.updatedAt),
-    }));
-  } catch (error) {
-    console.error("Failed to read evaluations:", error);
-    throw new Error("Could not read saved evaluations.");
-  }
+  return client
+    .db("intervue_ai")
+    .collection<InterviewEvaluation>("evaluations");
 }
 
-function writeEvaluations(
-  evaluations: InterviewEvaluation[]
-): void {
-  mkdirSync(dataDirectory, { recursive: true });
-
-  writeFileSync(
-    dataFile,
-    JSON.stringify(evaluations, null, 2),
-    "utf-8"
-  );
-}
-
-export function saveEvaluation(
+export async function saveEvaluation(
   evaluation: InterviewEvaluation
-): InterviewEvaluation {
-  const evaluations = readEvaluations();
+): Promise<InterviewEvaluation> {
+  const collection = await getEvaluationsCollection();
 
-  const existingIndex = evaluations.findIndex(
-    (item) => item.sessionId === evaluation.sessionId
+  await collection.updateOne(
+    { sessionId: evaluation.sessionId },
+    {
+      $set: {
+        interviewId: evaluation.interviewId,
+        overallScore: evaluation.overallScore,
+        evaluation: evaluation.evaluation,
+        status: evaluation.status,
+        updatedAt: evaluation.updatedAt,
+      },
+      $setOnInsert: {
+        _id: evaluation._id,
+        createdAt: evaluation.createdAt,
+      },
+    },
+    { upsert: true }
   );
 
-  if (existingIndex >= 0) {
-    evaluations[existingIndex] = evaluation;
-  } else {
-    evaluations.push(evaluation);
+  const savedEvaluation = await collection.findOne({
+    sessionId: evaluation.sessionId,
+  });
+
+  if (!savedEvaluation) {
+    throw new Error("Failed to retrieve saved evaluation.");
   }
 
-  writeEvaluations(evaluations);
-
-  console.log(
-    "[Evaluation Repository] SAVED:",
-    evaluation.sessionId
-  );
-
-  console.log(
-    "[Evaluation Repository] STORE SIZE:",
-    evaluations.length
-  );
-
-  return evaluation;
+  return savedEvaluation;
 }
 
-export function findEvaluationBySessionId(
+export async function findEvaluationBySessionId(
   sessionId: string
-): InterviewEvaluation | undefined {
-  const evaluations = readEvaluations();
+): Promise<InterviewEvaluation | null> {
+  const collection = await getEvaluationsCollection();
 
-  const evaluation = evaluations.find(
-    (item) => item.sessionId === sessionId
-  );
-
-  console.log("[Evaluation Repository] LOOKUP:", sessionId);
-  console.log("[Evaluation Repository] FOUND:", Boolean(evaluation));
-  console.log("[Evaluation Repository] STORE SIZE:", evaluations.length);
-
-  return evaluation;
+  return collection.findOne({ sessionId });
 }
 
-export function evaluationExists(sessionId: string): boolean {
-  const evaluations = readEvaluations();
+export async function evaluationExists(
+  sessionId: string
+): Promise<boolean> {
+  const collection = await getEvaluationsCollection();
 
-  return evaluations.some(
-    (item) => item.sessionId === sessionId
+  const evaluation = await collection.findOne(
+    { sessionId },
+    { projection: { _id: 1 } }
   );
+
+  return Boolean(evaluation);
 }
 
+export async function findAllEvaluations(): Promise<
+  InterviewEvaluation[]
+> {
+  const collection = await getEvaluationsCollection();
 
-export function findAllEvaluations(): InterviewEvaluation[] {
-  const evaluations = readEvaluations();
-
-  return evaluations.sort(
-    (a, b) =>
-      b.createdAt.getTime() - a.createdAt.getTime()
-  );
+  return collection
+    .find({})
+    .sort({ createdAt: -1 })
+    .toArray();
 }
-
